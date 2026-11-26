@@ -201,6 +201,10 @@ carries this repository as a submodule and copies the nine runtime files into
 its build output at `/hexfield/`; tests, docs and repo metadata are not
 published. Updating the live instrument is a submodule bump in that repo.
 
+> **In progress:** the instrument is moving to its own hostname,
+> `hexfield.thinks.lol`, and out of the blog. See [docs/deploy.md](docs/deploy.md)
+> for the pending DNS record and the remaining steps.
+
 It is a static site with no build step, so anywhere that serves files over HTTPS
 works — GitHub Pages, Cloudflare Pages, Netlify, or a plain bucket. Three
 requirements:
