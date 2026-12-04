@@ -6,7 +6,7 @@ A hexagonal, microtonal instrument that runs entirely in the browser. One HTML
 page, a canvas, and a few ES modules. No build step, no dependencies, no network
 requests after load.
 
-**Play it at <https://thinks.lol/hexfield/>.**
+**Play it at <https://hexfield.thinks.lol/>.**
 
 ![Hexfield playing a three-voice chord on a Wicki–Hayden layout](docs/hexfield.png)
 
@@ -195,15 +195,17 @@ into `index.html` was removed so the page is self-contained.
 
 ## Hosting
 
-Live at **<https://thinks.lol/hexfield/>**, published from the
-[thinks.lol](https://github.com/thinks-lol/thinks.lol) Hugo site. That site
-carries this repository as a submodule and copies the nine runtime files into
-its build output at `/hexfield/`; tests, docs and repo metadata are not
-published. Updating the live instrument is a submodule bump in that repo.
+Live at **<https://hexfield.thinks.lol/>** — its own hostname, served by GitHub
+Pages from this repository (`main`, root), with a `CNAME` file and HTTPS enforced.
+It is deliberately *not* part of the [thinks.lol](https://github.com/thinks-lol/thinks.lol)
+blog: that site is prose with dated permalinks, and an instrument that you play
+does not belong inside its build or its navigation.
 
-> **In progress:** the instrument is moving to its own hostname,
-> `hexfield.thinks.lol`, and out of the blog. See [docs/deploy.md](docs/deploy.md)
-> for the pending DNS record and the remaining steps.
+There is also a hand-made mirror at
+<https://hypervolu.me/~erik/hexfield/> (a tilde home on a personal server). It is
+a point-in-time copy, not a deployment — it drifts silently, so this repository
+stays canonical. See [docs/deploy.md](docs/deploy.md) for the full deployment
+record.
 
 It is a static site with no build step, so anywhere that serves files over HTTPS
 works — GitHub Pages, Cloudflare Pages, Netlify, or a plain bucket. Three
