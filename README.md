@@ -224,3 +224,15 @@ requirements:
 ## Licence
 
 Not yet chosen.
+
+## Android app
+
+There is a Trusted Web Activity wrapping this site: package
+`lol.thinks.hexfield`, a thin shell that runs the page in Chrome so Web MIDI,
+AudioWorklet and `setSinkId` behave exactly as in the browser. Build inputs,
+signing notes and install instructions live in [android/](android/README.md).
+
+The APK is published on the [releases page](https://github.com/thinks-lol/hexfield/releases).
+It is signed with a key held outside this repository; see android/README.md
+before re-signing, because Android will not update an installed app across a
+change of key.
