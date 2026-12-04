@@ -9,6 +9,15 @@ state.root=mod(state.root,12);state.octave=Math.max(-3,Math.min(3,state.octave))
 const save=()=>{try{localStorage.setItem('hexfield-v1',JSON.stringify(state));}catch{}};
 const engine=new Engine(message=>{if(message)toast(message);syncOutput();refreshMidiList();});
 const canvas=$('board'),ctx=canvas.getContext('2d');
+// Optional diagnostics: add ?debug to the URL to see whether touches are
+// actually reaching the app. A phone gesture can swallow a finger before any
+// pointer event is dispatched, and this is how you tell that apart from a bug
+// here: if "ptrs" stays at 2 while three fingers are down, the touch never
+// arrived. Off unless asked for, and it costs nothing when absent.
+const DEBUG=/[?&]debug\b/.test(location.search);
+let debugEl=null,lastPointer='–';
+if(DEBUG){debugEl=document.createElement('div');debugEl.style.cssText='position:fixed;top:8px;left:8px;z-index:20;pointer-events:none;font:11px/1.55 ui-monospace,monospace;color:#b8e5c8;background:#0b1113eb;border:1px solid #3a494d;border-radius:9px;padding:9px 11px;white-space:pre';document.body.appendChild(debugEl);}
+function syncDebug(){if(!debugEl)return;const down=[...pointers.keys()].join(' ');debugEl.textContent='output   '+engine.mode+'\nedo      '+state.edo+(engine.mpe?' · MPE':'')+'\ntouches  '+pointers.size+' sounding / '+downPointers.size+' down\nvoices   '+engine.voices.size+'\nholding  '+(down||'–')+'\nlast     '+lastPointer;}
 let geometry={radius:38,cx:0,cy:0,w:0,h:0};
 let grid=[],cells=new Map(),pointers=new Map(),downPointers=new Set(),latched=new Set(),held=false,frame=0,route='sound',busy=false,lastToast='',toastTimer;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4400);}
@@ -67,6 +76,7 @@ function draw(){
  }
 }
 function syncReadout(){
+ syncDebug();
  const voices=[...engine.voices.values()];$('meter').classList.toggle('playing',voices.length>0);
  if(!voices.length){$('note-readout').textContent=engine.mode==='off'?'Ready when you are':engine.mode==='raw'?'Encoder armed':'Make a little music';$('detail-readout').textContent=engine.mode==='raw'?'Experimental · hardware unverified':LAYOUTS[state.layout].description;return;}
  const pitches=[...new Set(voices.map(v=>v.pitch))].sort((a,b)=>a-b);
@@ -107,15 +117,18 @@ function hit(event){const rect=canvas.getBoundingClientRect();const p=fromHexPoi
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();const cell=hit(e);if(!cell)return;
  if(engine.mode==='off'){openOutput();return;}
- canvas.setPointerCapture(e.pointerId);downPointers.add('p:'+e.pointerId);press('p:'+e.pointerId,cell);
+ lastPointer='down '+e.pointerId;
+ canvas.setPointerCapture(e.pointerId);downPointers.add('p:'+e.pointerId);press('p:'+e.pointerId,cell);syncDebug();
 });
 canvas.addEventListener('pointermove',e=>{
  const id='p:'+e.pointerId;if(!downPointers.has(id))return;const cell=hit(e);const p=pointers.get(id);
  if(cell?.key===p?.key)return;release(id,false);if(cell)press(id,cell);
 });
-canvas.addEventListener('pointerup',e=>{downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId);});
-canvas.addEventListener('pointercancel',e=>{downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId,false);});
-canvas.addEventListener('lostpointercapture',e=>{downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId,false);});
+canvas.addEventListener('pointerup',e=>{lastPointer='up '+e.pointerId;downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId);syncDebug();});
+canvas.addEventListener('pointercancel',e=>{const wasSounding=pointers.has('p:'+e.pointerId);lastPointer='cancel '+e.pointerId;downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId,false);syncDebug();
+ // A cancelled touch usually means the system claimed the gesture, not that we failed.
+ if(wasSounding&&downPointers.size)toast('A finger was taken by a system gesture. On Android, disable three-finger screenshot and edge-swipe gestures while playing.');});
+canvas.addEventListener('lostpointercapture',e=>{lastPointer='lost '+e.pointerId;downPointers.delete('p:'+e.pointerId);release('p:'+e.pointerId,false);syncDebug();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function toggleHold(){held=!held;$('sustain').setAttribute('aria-pressed',String(held));if(!held){for(const key of latched)engine.noteOff('held:'+key);latched.clear();}syncReadout();redraw();}
 $('sustain').onclick=toggleHold;$('panic').onclick=()=>{releaseAll();if(engine.mode==='raw'){engine.stop();toast('Encoder stopped. Reconnect to arm it again.');}else toast('All notes released.');};
@@ -200,6 +213,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 window.addEventListener('pagehide',()=>{releaseAll();engine.stop();});
 window.addEventListener('resize',()=>{releaseAll();resize();});
 new ResizeObserver(resize).observe($('board-wrap'));
-populate();resize();syncOutput();
+populate();resize();syncOutput();syncDebug();
 // A deliberate first tap chooses the destination and unlocks browser audio.
 selectRoute('sound');$('output-dialog').showModal();
