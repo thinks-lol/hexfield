@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "lol.thinks.hexfield",
+      "sha256_cert_fingerprints": [
+        "6F:90:0E:FF:7C:42:09:0C:67:B7:AF:12:5D:E6:4E:EE:AE:EF:BC:0E:6D:0E:0E:FA:48:75:A8:D4:24:4F:54:60"
+      ]
+    }
+  }
+]
