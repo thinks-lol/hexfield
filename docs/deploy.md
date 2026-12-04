@@ -42,16 +42,22 @@ wildcard, `https://` failing with a name mismatch. DNS was demonstrably correct
 `built`, so this was GitHub never *starting* issuance, not a DNS problem.
 
 Neither re-saving the config nor triggering `POST /pages/builds` helped. What
-worked was cycling the custom domain:
+worked was cycling the custom domain: remove it, then re-add it, which forces a
+fresh certificate request. That was done twice, effectively simultaneously — from
+the command line:
 
 ```sh
-# remove, then re-add: forces a fresh certificate request
 gh api -X PUT repos/thinks-lol/hexfield/pages -f 'cname=' -f 'source[branch]=main' -f 'source[path]=/'
 gh api -X PUT repos/thinks-lol/hexfield/pages -f 'cname=hexfield.thinks.lol' -f 'source[branch]=main' -f 'source[path]=/'
 ```
 
-The state flipped to `approved` within seconds and the certificate was serving
-shortly after. Worth trying first next time, before waiting an hour.
+and from the GitHub web UI (which commits a delete and re-create of the `CNAME`
+file, `5b03dfc` / `5ec6f66`). The state flipped to `approved` within seconds and
+the certificate was serving shortly after.
+
+Lesson: when GitHub has no certificate object at all, cycling the custom domain
+is the first thing to try, not the last. Waiting is only correct once the state
+says something like `pending`.
 
 ## Removing it from the blog — how it was done
 
